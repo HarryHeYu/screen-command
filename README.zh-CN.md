@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+> 🧰 **Agent Skill 版**：本工具已包装进 [skills-arsenal](https://github.com/HarryHeYu/skills-arsenal) 的 `screen-ocr` skill——在 ZCode / Claude Code 里直接说“读一下这张截图”即可触发。
+
 框选屏幕上的任意区域，立即对内容执行 OCR、翻译、代码提取、解释报错等动作，结果直接可用。
 
 它把「截图 → 保存 → 打开工具 → 上传 → 粘贴 → 输入指令」压缩成一次交互：看到什么，框什么，直接处理。
