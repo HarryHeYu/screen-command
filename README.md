@@ -1,5 +1,7 @@
 # Screen Command
 
+> 🧰 **Use it from your coding agent**: packaged as the `screen-ocr` skill in [skills-arsenal](https://github.com/HarryHeYu/skills-arsenal) — ask *"read this screenshot"* in ZCode / Claude Code.
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 Select any region on your screen and instantly act on it — OCR, translate, extract code, explain errors — with the result ready to copy.
