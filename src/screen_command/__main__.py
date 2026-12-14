@@ -74,6 +74,13 @@ def _cmd_process(args) -> int:
             available = ", ".join(variants) or "none"
             print(f"error: unknown format {args.format!r} (available: {available})",
                   file=sys.stderr)
+            if args.format == "JSON" and "JSON-Structured" in variants:
+                count = result.data.get("table_count", 0)
+                print(
+                    f"hint: 这一页识别出 {count} 张表，旧版 JSON（单表记录数组）"
+                    "表达不了多张表；改用 --format JSON-Structured 可以拿到完整结构。",
+                    file=sys.stderr,
+                )
             return 2
         output_text = variants[args.format]
     elif args.md and result.markdown:

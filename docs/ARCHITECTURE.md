@@ -57,6 +57,9 @@ screen_command process img.png --action ocr
 | `capture.py` | 全屏快照、区域裁剪、物理像素输出 | 写临时文件 |
 | `overlay.py` | 选区交互 | 调 provider |
 | `ocr/base.py` | `OCRProvider` ABC、`OcrResult` | import 具体实现 |
+| `table/geometry.py` | 词级包围盒 → 单元格级的块 | 做结构推断 |
+| `table/core.py` | 纯几何的表格结构重建（与 Umi-OCR 同源） | 依赖 Qt / OCR |
+| `table/render.py` | Markdown / CSV / JSON 输出 | 改结构 |
 | `actions/base.py` | `Action` ABC、注册表、`ActionResult` | import UI |
 | `ui/*` | 展示 | 直接 import winrt |
 
@@ -83,6 +86,11 @@ UI 只消费 `text/markdown/formats`，复制/保存按 type 分发 —— 不�
 （每行词的像素包围盒）。Windows OCR 会折叠列间空白、剥掉行首缩进，仅凭文本无法恢复结构；
 缩进重建与表格列重建都依赖这些坐标。**注意 winrt 的 `Rect` 字段是小写 `x/y/width/height`**
 （见 D16），读取一律走 `windows_ocr._rect()`。
+
+表格走 `screen_command.table` 三段式：`geometry` 先把词并成单元格（避免把
+"New York" 当成两列），`core` 再做局部区域与行列推断（一页多表、空白格、
+同格换行），`render` 出三种格式。`action` 里旧的两条路径保留为兼容入口：
+没有词框时按文本分隔符切，旧的 `parse_table_boxes()` 仍是公开函数。
 
 ## 线程模型
 

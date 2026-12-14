@@ -1,4 +1,4 @@
-"""v0.4 动作测试：公式 → LaTeX（符号/上下标/转义）与表格 → Markdown/CSV/JSON。"""
+﻿"""v0.4 动作测试：公式 → LaTeX（符号/上下标/转义）与表格 → Markdown/CSV/JSON。"""
 
 from __future__ import annotations
 
@@ -203,7 +203,7 @@ class TestTableToMarkdownAction:
         r = self._run(monkeypatch, "Name  Qty  Price", "Apple  3  1.20", "Banana  12  0.50")
         assert r.ok
         formats = r.data["formats"]
-        assert set(formats) == {"Markdown", "CSV", "JSON"}
+        assert set(formats) == {"Markdown", "CSV", "JSON", "JSON-Structured"}
         assert formats["Markdown"] == r.text
         assert "| Name | Qty | Price |" in r.text
         assert "| --- | --- | --- |" in r.text
