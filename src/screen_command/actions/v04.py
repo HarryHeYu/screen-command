@@ -12,13 +12,11 @@
 
 from __future__ import annotations
 
-import csv
-import io
-import json
 import re
 
 from ..logutil import get_logger
 from ..ocr.base import OCRProvider, WordBox
+from ..table import all_formats, build_tables, to_csv, to_json, to_markdown
 from .base import Action, ActionContext, ActionResult
 from .builtin import OCRAction
 
@@ -202,29 +200,15 @@ def _unique_headers(header: list[str]) -> list[str]:
 
 
 def _to_markdown(header: list[str], rows: list[list[str]]) -> str:
-    def esc(cell: str) -> str:
-        return cell.replace("|", r"\|")
-
-    lines = [
-        "| " + " | ".join(esc(c) for c in header) + " |",
-        "| " + " | ".join("---" for _ in header) + " |",
-    ]
-    for row in rows:
-        lines.append("| " + " | ".join(esc(c) for c in row) + " |")
-    return "\n".join(lines)
+    return to_markdown([{"header": header, "rows": rows}])
 
 
 def _to_csv(header: list[str], rows: list[list[str]]) -> str:
-    buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(header)
-    writer.writerows(rows)
-    return buf.getvalue().rstrip("\n")
+    return to_csv([{"header": header, "rows": rows}])
 
 
 def _to_json(header: list[str], rows: list[list[str]]) -> str:
-    records = [dict(zip(header, row)) for row in rows]
-    return json.dumps(records, ensure_ascii=False, indent=2)
+    return to_json([{"header": header, "rows": rows}])
 
 
 def parse_table(lines: list[str]) -> tuple[list[str], list[list[str]]] | None:
@@ -302,6 +286,9 @@ def _group_rows(words: list[WordBox], y_thr: float) -> list[list[WordBox]]:
 def parse_table_boxes(word_boxes: list[list[WordBox]]) -> tuple[list[str], list[list[str]]] | None:
     """用词包围盒重建表格：按 y 聚行、按 x 大间距切单元格，再按左边缘聚类成列。
 
+    保留给外部调用（旧实现）。action 现在走 ``screen_command.table``：
+    合并单元格、多表、空白格与坐标都更好，这个函数只作为兼容入口。
+
     这是「截图表格」的正解——Windows OCR 会把列间空白折叠、甚至按词拆行，
     但每个词的包围盒保留了几何位置，据此可自行恢复行与列。
     """
@@ -352,9 +339,10 @@ def parse_table_boxes(word_boxes: list[list[WordBox]]) -> tuple[list[str], list[
 class TableToMarkdownAction(Action):
     """OCR → 表格（Markdown / CSV / JSON）。
 
-    优先用词的包围盒重建行列（抗 Windows OCR 折叠空白 / 按词拆行）；
+    优先用词的包围盒重建行列（抗 Windows OCR 折叠空白 / 按词拆行）：
+    词先由 ``table.geometry`` 并成单元格，再交给 ``table.core`` 做区域、行列
+    推断。一页里可以有多张表，空白格与漏检格会留空而不是把整行丢掉。
     没有坐标信息时，退化为按 OCR 行内的 `|`、制表符或连续空白切列。
-    重建是尽力而为，结果同时提供三种格式供复制。
     """
 
     id = "table"
@@ -365,36 +353,45 @@ class TableToMarkdownAction(Action):
     def __init__(self, ocr_provider: OCRProvider) -> None:
         self.ocr_provider = ocr_provider
 
+    @staticmethod
+    def _result(ocr, tables: list[dict]) -> ActionResult:
+        # formats 只放三份文本；带坐标的结构化数据在 data["tables"] 里
+        formats = all_formats(tables)
+        first = tables[0]
+        return ActionResult(
+            "table",
+            ok=True,
+            text=formats["Markdown"],
+            markdown=formats["Markdown"],
+            data={
+                **ocr.data,
+                # 第一张表放在顶层，保持旧字段不变
+                "header": first["header"],
+                "rows": first["rows"],
+                "row_count": len(first["rows"]),
+                "col_count": len(first["header"]),
+                "table_count": len(tables),
+                "tables": tables,
+                "formats": formats,
+            },
+            elapsed_ms=ocr.elapsed_ms,
+        )
+
     def execute(self, ctx: ActionContext) -> ActionResult:
         ocr = OCRAction(self.ocr_provider).execute(ctx)
         if not ocr.ok:
             return ocr
-        lines = ocr.data.get("lines") or ocr.text.splitlines()
-        parsed = None
         boxes = ocr.data.get("word_boxes")
-        if boxes:
-            parsed = parse_table_boxes(boxes)
+        tables = build_tables(boxes) if boxes else []
+        if tables:
+            return self._result(ocr, tables)
+        # 没有词框（或几何上不成表）：按文本行的分隔符切列
+        lines = ocr.data.get("lines") or ocr.text.splitlines()
+        parsed = parse_table(lines)
         if parsed is None:
-            parsed = parse_table(lines)
-        if parsed is None:
-            return ActionResult(self.id, ok=False, error=NO_TABLE, data=ocr.data,
-                                elapsed_ms=ocr.elapsed_ms)
+            return ActionResult(
+                self.id, ok=False, error=NO_TABLE, data=ocr.data,
+                elapsed_ms=ocr.elapsed_ms,
+            )
         header, rows = parsed
-        md = _to_markdown(header, rows)
-        csv_text = _to_csv(header, rows)
-        json_text = _to_json(header, rows)
-        return ActionResult(
-            self.id,
-            ok=True,
-            text=md,
-            markdown=md,
-            data={
-                **ocr.data,
-                "header": header,
-                "rows": rows,
-                "row_count": len(rows),
-                "col_count": len(header),
-                "formats": {"Markdown": md, "CSV": csv_text, "JSON": json_text},
-            },
-            elapsed_ms=ocr.elapsed_ms,
-        )
+        return self._result(ocr, [{"header": header, "rows": rows}])
