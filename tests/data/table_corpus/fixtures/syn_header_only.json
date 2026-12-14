@@ -1,0 +1,54 @@
+{
+ "name": "syn_header_only",
+ "source": "synthetic",
+ "split": "train",
+ "kind": "prose",
+ "blocks": [
+  {
+   "box": [
+    [
+     48,
+     68
+    ],
+    [
+     88,
+     68
+    ],
+    [
+     88,
+     94
+    ],
+    [
+     48,
+     94
+    ]
+   ],
+   "score": 0.95,
+   "text": "Name"
+  },
+  {
+   "box": [
+    [
+     158,
+     68
+    ],
+    [
+     188,
+     68
+    ],
+    [
+     188,
+     94
+    ],
+    [
+     158,
+     94
+    ]
+   ],
+   "score": 0.95,
+   "text": "Qty"
+  }
+ ],
+ "tables": [],
+ "notes": ""
+}

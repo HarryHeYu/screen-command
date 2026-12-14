@@ -1,0 +1,159 @@
+{
+ "name": "real_long_text",
+ "source": "real-ocr",
+ "split": "holdout",
+ "kind": "table",
+ "blocks": [
+  {
+   "box": [
+    [
+     22,
+     29
+    ],
+    [
+     77,
+     33
+    ],
+    [
+     75,
+     63
+    ],
+    [
+     20,
+     58
+    ]
+   ],
+   "score": 0.9395785182714462,
+   "text": "Item"
+  },
+  {
+   "box": [
+    [
+     144,
+     33
+    ],
+    [
+     264,
+     33
+    ],
+    [
+     264,
+     60
+    ],
+    [
+     144,
+     60
+    ]
+   ],
+   "score": 0.9997418956323103,
+   "text": "Description"
+  },
+  {
+   "box": [
+    [
+     22,
+     75
+    ],
+    [
+     46,
+     75
+    ],
+    [
+     46,
+     105
+    ],
+    [
+     22,
+     105
+    ]
+   ],
+   "score": 0.9812760353088379,
+   "text": "A"
+  },
+  {
+   "box": [
+    [
+     145,
+     77
+    ],
+    [
+     501,
+     77
+    ],
+    [
+     501,
+     104
+    ],
+    [
+     145,
+     104
+    ]
+   ],
+   "score": 0.978203213528583,
+   "text": "A long description that fills the cell"
+  },
+  {
+   "box": [
+    [
+     23,
+     120
+    ],
+    [
+     43,
+     120
+    ],
+    [
+     43,
+     148
+    ],
+    [
+     23,
+     148
+    ]
+   ],
+   "score": 0.998058021068573,
+   "text": "B"
+  },
+  {
+   "box": [
+    [
+     145,
+     123
+    ],
+    [
+     449,
+     123
+    ],
+    [
+     449,
+     146
+    ],
+    [
+     145,
+     146
+    ]
+   ],
+   "score": 0.9743525811604091,
+   "text": "Another long descriptionhere"
+  }
+ ],
+ "tables": [
+  {
+   "header": [
+    "Item",
+    "Description"
+   ],
+   "rows": [
+    [
+     "A",
+     "A long description that fills the cell"
+    ],
+    [
+     "B",
+     "Another long descriptionhere"
+    ]
+   ]
+  }
+ ],
+ "notes": "版式变体"
+}

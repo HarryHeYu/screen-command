@@ -1,4 +1,4 @@
-"""表格输出适配测试：Markdown / CSV / JSON。"""
+﻿"""表格输出适配测试：Markdown / CSV / JSON。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,16 @@ import csv
 import io
 import json
 
-from screen_command.table.render import all_formats, to_csv, to_json, to_markdown, to_records
+import pytest
+
+from screen_command.table.render import (
+    all_formats,
+    to_csv,
+    to_json,
+    to_markdown,
+    to_records,
+    to_structured_json,
+)
 
 
 def table(header, rows, boxes=False):
@@ -57,22 +66,39 @@ class TestJson:
         payload = json.loads(to_json([table(["A", "B"], [["1", "2"]])]))
         assert payload == [{"A": "1", "B": "2"}]
 
-    def test_multi_table_wrapped(self):
-        payload = json.loads(to_json([table(["A"], [["1"]]), table(["B"], [["2"]])]))
+    def test_legacy_json_rejects_multiple_tables(self):
+        with pytest.raises(ValueError):
+            to_json([table(["A"], [["1"]]), table(["B"], [["2"]])])
+
+    def test_structured_multi_table(self):
+        payload = json.loads(
+            to_structured_json([table(["A"], [["1"]], boxes=True), table(["B"], [["2"]])])
+        )
+        assert payload["schema"] == "screen-command/table@1"
+        assert payload["table_count"] == 2
         assert payload["tables"][0]["header"] == ["A"]
+        assert payload["tables"][0]["header_boxes"] == [[[0, 0, 10, 10]]]
         assert payload["tables"][1]["rows"] == [["2"]]
 
-    def test_boxes_included_when_asked(self):
-        payload = json.loads(to_json([table(["A"], [["1"]], boxes=True)], include_boxes=True))
-        assert payload["tables"][0]["header_boxes"] == [[[0, 0, 10, 10]]]
-        assert payload["tables"][0]["row_boxes"][0][0] == [[0, 20, 10, 30]]
+    def test_duplicate_headers_do_not_overwrite(self):
+        """重复表头不能在字典里互相覆盖，否则后面的列直接丢数据。"""
+        records = to_records({"header": ["A", "A", ""], "rows": [["1", "2", "3"]]})
+        assert records == [{"A": "1", "A_1": "2", "col3": "3"}]
 
     def test_records(self):
         assert to_records(table(["A", "B"], [["1", "2"]])) == [{"A": "1", "B": "2"}]
 
 
 class TestAllFormats:
-    def test_keys(self):
+    def test_single_table_formats(self):
         formats = all_formats([table(["A"], [["1"]])])
-        assert set(formats) == {"Markdown", "CSV", "JSON"}
+        assert set(formats) == {"Markdown", "CSV", "JSON", "JSON-Structured"}
         assert formats["Markdown"].startswith("| A |")
+        assert json.loads(formats["JSON"])[0] == {"A": "1"}
+
+    def test_multi_table_has_no_legacy_json(self):
+        """多表时旧 JSON 表达不了，直接不提供这个键，避免静默丢表。"""
+        formats = all_formats([table(["A"], [["1"]]), table(["B"], [["2"]])])
+        assert set(formats) == {"Markdown", "CSV", "JSON-Structured"}
+        payload = json.loads(formats["JSON-Structured"])
+        assert payload["table_count"] == 2

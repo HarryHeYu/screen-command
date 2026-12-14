@@ -77,8 +77,11 @@ class TestMultipleTables:
 
     def test_json_wrapped_for_multiple(self, monkeypatch):
         r = run(monkeypatch, TWO_TABLES)
-        payload = json.loads(r.data["formats"]["JSON"])
-        assert isinstance(payload, dict)
+        # 旧版单表 JSON 表达不了多表，这里不提供，避免静默丢表
+        assert "JSON" not in r.data["formats"]
+        payload = json.loads(r.data["formats"]["JSON-Structured"])
+        assert payload["schema"] == "screen-command/table@1"
+        assert payload["table_count"] == 2
         assert len(payload["tables"]) == 2
 
     def test_top_level_fields_follow_first_table(self, monkeypatch):

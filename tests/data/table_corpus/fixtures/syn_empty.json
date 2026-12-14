@@ -1,0 +1,9 @@
+{
+ "name": "syn_empty",
+ "source": "synthetic",
+ "split": "train",
+ "kind": "prose",
+ "blocks": [],
+ "tables": [],
+ "notes": ""
+}

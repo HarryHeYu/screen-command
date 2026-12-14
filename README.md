@@ -93,6 +93,8 @@ Translate, extract code, convert to Markdown, explain errors, formula-to-LaTeX a
 
 Table extraction uses each OCR word's bounding box, so it recovers columns even though Windows OCR collapses the whitespace between them. Two tables stacked on one page are rebuilt separately when their column layouts differ or a line of text separates them; a cell whose text wraps onto a second line is joined back. Selections that are actually prose, lists or key/value sheets may come back as "no table" — the action does not force a grid when the geometry is not convincing. The English (`en-US`) engine generally reads ASCII tables more accurately than the Chinese engine, so pass `--language en-US` from the CLI for tables. Formula-to-LaTeX is a best-effort text conversion, not a math-typesetting engine.
 
+Table output formats: `Markdown` and `CSV` always contain every table (separated by a blank line). `JSON` keeps the v0.4 shape — a list of `{header: value}` records — and is only offered when exactly one table was found; with two or more tables it is deliberately absent, so a caller asking for it gets an error listing the alternatives instead of silently losing tables. `JSON-Structured` always exists and carries `schema: "screen-command/table@1"`, `table_count`, and one entry per table with `header`, `rows`, `header_boxes` and `row_boxes` (pixel boxes; Windows OCR does not provide per-word confidence).
+
 ## Privacy
 
 Local-first by default: capture and OCR never leave your machine and the app contains no networking code. Translate and LLM actions are built on provider abstractions with no bundled implementation; unconfigured actions show an explicit "unavailable" message and everything else keeps working.

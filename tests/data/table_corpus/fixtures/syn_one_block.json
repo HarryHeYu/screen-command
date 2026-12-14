@@ -1,0 +1,32 @@
+{
+ "name": "syn_one_block",
+ "source": "synthetic",
+ "split": "train",
+ "kind": "prose",
+ "blocks": [
+  {
+   "box": [
+    [
+     0,
+     0
+    ],
+    [
+     50,
+     0
+    ],
+    [
+     50,
+     20
+    ],
+    [
+     0,
+     20
+    ]
+   ],
+   "score": 0.95,
+   "text": "唯一"
+  }
+ ],
+ "tables": [],
+ "notes": ""
+}

@@ -17,7 +17,14 @@ from __future__ import annotations
 
 from .core import reconstruct_tables
 from .geometry import words_to_blocks
-from .render import all_formats, to_csv, to_json, to_markdown, to_records
+from .render import (
+    all_formats,
+    to_csv,
+    to_json,
+    to_markdown,
+    to_records,
+    to_structured_json,
+)
 
 __all__ = [
     "build_tables",
@@ -28,6 +35,7 @@ __all__ = [
     "to_json",
     "to_markdown",
     "to_records",
+    "to_structured_json",
 ]
 
 

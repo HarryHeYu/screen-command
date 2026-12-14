@@ -41,6 +41,26 @@ def table_image(tmp_path):
     return path
 
 
+@pytest.fixture()
+def two_table_image(tmp_path):
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 24)
+    img = Image.new("RGB", (560, 520), "white")
+    d = ImageDraw.Draw(img)
+    blocks = [
+        (40, [["City", "Sales"], ["Beijing", "1280"], ["Shanghai", "1093"]]),
+        (330, [["Device", "Count"], ["Printer", "3"], ["Scanner", "2"]]),
+    ]
+    for y0, rows in blocks:
+        for r, row in enumerate(rows):
+            for c, text in enumerate(row):
+                d.text((30 + c * 200, y0 + r * 55), text, font=font, fill="black")
+    path = tmp_path / "two_tables.png"
+    img.save(path)
+    return path
+
+
 def _run(args, timeout=90):
     return subprocess.run(
         [sys.executable, "-m", "screen_command"] + args,
@@ -68,3 +88,28 @@ def test_cli_json(table_image):
     assert out.returncode == 0, out.stderr
     payload = json.loads(out.stdout)
     assert payload[0]["City"] == "Beijing"
+
+
+def test_cli_json_structured(table_image):
+    out = _run(["process", str(table_image), "--action", "table",
+                "--format", "JSON-Structured"])
+    assert out.returncode == 0, out.stderr
+    payload = json.loads(out.stdout)
+    assert payload["schema"] == "screen-command/table@1"
+    assert payload["table_count"] == 1
+    assert payload["tables"][0]["header"] == ["City", "Sales", "Rank"]
+
+
+def test_cli_multi_table_json_needs_structured(two_table_image):
+    """多表时旧 JSON 会被明确拒绝，而不是静默丢掉后面的表。"""
+    out = _run(["process", str(two_table_image), "--action", "table", "--format", "JSON"])
+    assert out.returncode == 2
+    assert "unknown format" in out.stderr
+    assert "JSON-Structured" in out.stderr
+
+    ok = _run(["process", str(two_table_image), "--action", "table",
+               "--format", "JSON-Structured"])
+    assert ok.returncode == 0, ok.stderr
+    payload = json.loads(ok.stdout)
+    assert payload["table_count"] == 2
+    assert payload["tables"][1]["header"] == ["Device", "Count"]

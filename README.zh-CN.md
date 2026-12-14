@@ -93,6 +93,8 @@ screen_command process <img> --action ocr|copy_text|translate|code|markdown|expl
 
 表格提取使用每个词的包围盒，因此即使 Windows OCR 把列间空白折叠，也能按几何位置还原列。同页上下两张列数不同、或中间隔着一行文字的表会分开重建；单元格里换到第二行的文字会并回上一行。如果选区其实是正文、列表或键值对，可能直接回「没识别到表格」——几何上站不住的时候不会硬凑一张表。英文（`en-US`）引擎对 ASCII 表格的识别通常优于中文引擎，命令行处理表格时可用 `--language en-US`。公式转 LaTeX 是尽力而为的文本转换，不是数学排版引擎。
 
+表格的输出格式：`Markdown` 和 `CSV` 始终包含全部表格（多表之间空一行）。`JSON` 保持 v0.4 的形状——`{表头: 值}` 的记录数组——只在恰好一张表时提供；识别出多张表时它不会出现，调用方要它就会拿到一个列出可用格式的报错，而不是悄悄丢掉后面的表。`JSON-Structured` 始终提供，带 `schema: "screen-command/table@1"`、`table_count`，以及每张表的 `header`、`rows`、`header_boxes`、`row_boxes`（像素坐标；Windows OCR 不提供逐词置信度）。
+
 ## 隐私
 
 默认 local-first：截图与 OCR 全部在本机完成，程序没有任何网络代码，不联网、不上传。翻译/LLM 动作基于 provider 抽象，项目未捆绑任何实现；未配置时相关动作显示明确的 unavailable 提示，其余功能不受影响。
