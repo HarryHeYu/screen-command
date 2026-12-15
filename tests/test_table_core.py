@@ -129,3 +129,53 @@ class TestRobustness:
     def test_zero_size_boxes_do_not_crash(self):
         items = [tb(10, 10, 10, 10, "a"), tb(20, 10, 20, 10, "b")]
         assert reconstruct_tables(items) == []
+
+
+class TestRealWorldDefects:
+    """在 NIST 公开文档和回归里发现的三个问题，先复现再修。"""
+
+    def test_trailing_span_with_continuation(self):
+        """表格末尾的跨列说明折成两行：撤回时不能留下越界的续行引用。"""
+        items = [
+            tb(40, 40, 90, 66, "项目"),
+            tb(200, 40, 260, 66, "金额"),
+            tb(40, 80, 90, 106, "收入"),
+            tb(200, 80, 260, 106, "1000"),
+            tb(40, 120, 260, 146, "数据来源：统计局"),
+            tb(40, 150, 90, 176, "（2019 年）"),
+        ]
+        tables = reconstruct_tables(items)
+        assert tables[0]["header"] == ["项目", "金额"]
+        assert tables[0]["rows"] == [["收入", "1000"]]
+
+    def test_tall_sidebar_does_not_swallow_table(self):
+        """左侧竖排边注比正文行高得多，不能被当成「同一行」把整页吞掉。"""
+        items = [
+            tb(10, 30, 22, 900, "This publication is available free of charge from:"),
+            tb(60, 60, 110, 90, "城市"),
+            tb(260, 60, 320, 90, "销量"),
+            tb(60, 110, 110, 140, "北京"),
+            tb(260, 110, 300, 140, "1280"),
+            tb(60, 160, 110, 190, "上海"),
+            tb(260, 160, 300, 190, "1093"),
+        ]
+        tables = reconstruct_tables(items)
+        assert tables and tables[0]["header"] == ["城市", "销量"]
+        assert len(tables[0]["rows"]) == 2
+
+    def test_centered_header_keeps_columns(self):
+        """表头居中、数据左对齐：列锚点不能被表头带窄，表头也得留住。"""
+        items = [
+            tb(120, 40, 150, 66, "ID"),
+            tb(400, 40, 480, 66, "FAMILY"),
+            tb(60, 80, 90, 106, "AC"),
+            tb(270, 80, 420, 106, "Access Control"),
+            tb(60, 120, 90, 146, "AT"),
+            tb(270, 120, 450, 146, "Awareness and Training"),
+        ]
+        tables = reconstruct_tables(items)
+        assert tables and tables[0]["header"] == ["ID", "FAMILY"]
+        assert tables[0]["rows"] == [
+            ["AC", "Access Control"],
+            ["AT", "Awareness and Training"],
+        ]
